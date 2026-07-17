@@ -410,7 +410,7 @@ def ensure_home_bridge() -> bool:
 
 
 def ensure_ipp_pool() -> bool:
-    """Verify/restart the local Firefox IP Protection HTTP pool."""
+    """Verify/restart the local local proxy pool HTTP pool."""
     import socket as _socket
 
     parsed = urllib.parse.urlparse(ROTATE_PROXY)
@@ -1132,7 +1132,7 @@ async def _open_login_email_and_wait_ts(page, timeout_s: int = 28) -> str:
     txt = ""
     clicked = False
     # A healthy cached page exposes the method almost immediately.  On a new
-    # Firefox IP Protection circuit the SPA chunks can take several seconds;
+    # local proxy pool circuit the SPA chunks can take several seconds;
     # the former 2.9 s loop misclassified that as a broken browser and paid a
     # full restart.  Try the existing document, then one cache-busted reload.
     for phase in range(2):
