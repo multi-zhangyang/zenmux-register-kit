@@ -1,0 +1,8 @@
+/var/log/zenmux-turnstile-pool.log {
+    weekly
+    rotate 7
+    compress
+    missingok
+    notifempty
+    copytruncate
+}

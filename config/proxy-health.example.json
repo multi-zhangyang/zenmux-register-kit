@@ -1,0 +1,6 @@
+[
+  {"country": "JP", "http_port": 31000, "http_ok": true},
+  {"country": "SG", "http_port": 31001, "http_ok": true},
+  {"country": "CA", "http_port": 31012, "http_ok": true},
+  {"country": "US", "http_port": 31014, "http_ok": true}
+]

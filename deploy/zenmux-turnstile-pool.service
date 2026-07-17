@@ -1,0 +1,33 @@
+[Unit]
+Description=ZenMux persistent Turnstile token pool
+After=network-online.target ipp-pool.service
+Wants=network-online.target ipp-pool.service
+StartLimitIntervalSec=120
+StartLimitBurst=10
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/zenmux-register-kit
+Environment=PYTHONUNBUFFERED=1
+Environment=TOKEN_POOL_TARGET=1
+Environment=POOL_TOKEN_MAX_AGE=18
+Environment=TOKEN_POOL_REFILL_DELAY=2.5
+Environment=POOL_ATOMIC_REFRESH=1
+Environment=POOL_TOKEN_REFRESH_AGE=10
+ExecStart=/usr/bin/env python3 /opt/zenmux-register-kit/turnstile_pool_service.py --host 127.0.0.1 --port 17861
+Restart=always
+RestartSec=3
+KillMode=mixed
+KillSignal=SIGTERM
+TimeoutStopSec=15
+# A healthy Camoufox tree is ~0.8–1.0 GiB on this host.  Bound a genuine
+# browser/content-process leak while leaving headroom for short restart peaks.
+MemoryHigh=1536M
+MemoryMax=2048M
+TasksMax=512
+OOMPolicy=stop
+StandardOutput=append:/var/log/zenmux-turnstile-pool.log
+StandardError=append:/var/log/zenmux-turnstile-pool.log
+
+[Install]
+WantedBy=multi-user.target

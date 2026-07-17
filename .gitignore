@@ -1,0 +1,36 @@
+# secrets & env
+.env
+.env.*
+!.env.example
+
+# runtime / local state
+out/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.log
+
+# browser / media debug dumps
+*.png
+*.mp3
+*.wav
+*.html
+
+# cookies, keys, sessions
+**/api_key.txt
+**/session_cookies.json
+**/*cookie*.json
+**/keys*.txt
+**/accounts*.jsonl
+**/success.json
+**/chat_ok.json
+**/user_info.json
+**/result_partial.json
+**/last_*.json
+**/rc_proxy_blocks.json
+
+# models
+models/
+*.tgz
+*.tar.gz
