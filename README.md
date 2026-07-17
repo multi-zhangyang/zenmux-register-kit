@@ -131,6 +131,62 @@ python3 session_inventory.py --limit 30 --max-sessions 2
 python3 report_runs.py --compact
 ```
 
+## Observed speed & success rate
+
+Field notes from sustained `batch_api.py --count 10 --workers 2 --skip-chat` runs
+(API-first path + remote Turnstile broker + reCAPTCHA only when `needVerify`).
+Numbers are operational ranges, not guarantees — transport health, challenge reputation,
+and platform rate limits move them a lot.
+
+### Registration speed (time-to-key)
+
+| Metric | Typical range |
+|---|---|
+| Successful account wall time | mostly **40–90s** (median about **55–70s**) |
+| Batch of 10 (wall clock) | **~5–7 min** when healthy; **8–12+ min** under RC / token pressure |
+| Sustained throughput (healthy stretch) | about **1.3–1.8 accounts/min** (~**80–100/hour**) |
+| Effective throughput with cooldowns | often **~50–80/hour** after preferred-exit cooldowns and broker restarts |
+
+Notes:
+
+- Two workers overlap account work, so batch wall time is much less than `10 × single-account wall`.
+- Between batches, waiting for preferred reCAPTCHA exits to unblock and/or restarting the Turnstile broker (cold start ~25–30s) lowers net throughput.
+- When the platform returns send-code `423 Too many requests`, a whole batch can stall near zero useful progress until cooldown.
+
+### Success rate
+
+#### A) Key-creation success (pipeline can finish register + `/api/api_key/create`)
+
+| Condition | Ballpark |
+|---|---|
+| Healthy preferred RC exits + ready Turnstile pool | **9–10 / 10** (**90–100%**) |
+| Mixed / normal long runs | about **70–90%** |
+| Heavy RC blocks, rotate-only fallback, or token starvation | **50–70%**, extremes **0–20%** |
+
+Dominant failure modes while creating keys:
+
+1. `recaptcha/whitelist not cleared` (largest share)
+2. `no remote turnstile token` (broker empty / slow / restarting)
+3. `send failed: 423` (email send rate-limited)
+
+#### B) Free-model usability (created key can call free chat models)
+
+Creating a key is **not** the same as being allowed to use free models.
+
+In post-run probes across first/middle/last keys and multiple free model IDs:
+
+- `GET /api/v1/models` may still return **200** (key is recognized)
+- `POST /api/v1/chat/completions` often returns **403** `access_denied`
+- some live sessions also see business endpoints reject with email **not whitelisted**
+
+So for disposable-mail cohorts under current platform policy, **free-model usable rate can be ~0% even when key-creation rate is high**.
+
+### Practical takeaway
+
+- Optimize the pipeline for **stable key creation** (token freshness, RC exit health, send-code backoff).
+- Always verify **chat usability** on a sample (`--chat` or external probe) before assuming free-tier value.
+- If free calls are 403 / not-whitelisted, registering more accounts on the same mail domain usually does not help.
+
 ## Design notes
 
 - **Token freshness first**: Turnstile tokens are short-lived; the pool keeps one ready token and refreshes atomically.
